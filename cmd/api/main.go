@@ -10,9 +10,23 @@ import (
 
 	"github.com/pratyoos/primestay-backend/internal/platform/config"
 	"github.com/pratyoos/primestay-backend/internal/platform/database"
+
+	"github.com/go-chi/chi/v5"
+    "github.com/go-chi/chi/v5/middleware"
 )
 
 func main() {
+	r := chi.NewRouter()
+	
+	r.Use(middleware.RequestID)
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+
+	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"status": "ok"}`)
+	})
+
 	_ = godotenv.Load()
 
 	cfg, err := config.Load()
@@ -27,11 +41,6 @@ func main() {
 	defer pool.Close()
 	fmt.Println("connected to database")
 
-	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"status": "ok"}`)
-	})
-
 	fmt.Println("server running on port", cfg.Port)
-	log.Fatal(http.ListenAndServe(":"+cfg.Port, nil))
+	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))
 }
