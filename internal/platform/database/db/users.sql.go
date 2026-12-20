@@ -12,18 +12,19 @@ import (
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (email, password_hash, created_at, updated_at)
-VALUES ($1, $2, NOW(), NOW())
+INSERT INTO users (email, password_hash, full_name, created_at, updated_at)
+VALUES ($1, $2, $3, NOW(), NOW())
 RETURNING id, email, password_hash, full_name, platform_role, status, created_at, updated_at
 `
 
 type CreateUserParams struct {
 	Email        string `json:"email"`
 	PasswordHash string `json:"password_hash"`
+	FullName     string `json:"full_name"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
-	row := q.db.QueryRow(ctx, createUser, arg.Email, arg.PasswordHash)
+	row := q.db.QueryRow(ctx, createUser, arg.Email, arg.PasswordHash, arg.FullName)
 	var i User
 	err := row.Scan(
 		&i.ID,
